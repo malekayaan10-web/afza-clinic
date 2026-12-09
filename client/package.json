@@ -1,0 +1,30 @@
+{
+  "name": "afza-clinic-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "icons": "node scripts/generate-icons.mjs",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "framer-motion": "^11.2.10",
+    "lucide-react": "^0.378.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
+    "socket.io-client": "^4.8.4"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "sharp": "^0.35.6",
+    "vite": "^5.2.11",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}
