@@ -16,19 +16,23 @@ All three have free tiers. Total cost: **₹0**.
 
 ## Step 1 — Put the code on GitHub
 
-Vercel and Render deploy from a GitHub repo. In a terminal:
+✅ The local Git repo is **already initialized and committed** on branch `main` — you only need to push it.
+
+1. Create an empty repo named `afza-clinic` on github.com (don't add a README).
+2. In a terminal:
 
 ```bash
 cd C:\xampp\htdocs\example\DOCTOR\afza-clinic
-git init
-git add .
-git commit -m "Afza Clinic MERN app"
-git branch -M main
 git remote add origin https://github.com/<YOUR-USERNAME>/afza-clinic.git
 git push -u origin main
 ```
 
-Create the empty repo `afza-clinic` on github.com first (don't add a README). Replace `<YOUR-USERNAME>` with yours. `node_modules`, `dist` and `.env` are already ignored by `.gitignore`.
+Replace `<YOUR-USERNAME>` with your GitHub username. `node_modules`, `dist` and `.env` are already ignored by `.gitignore`.
+
+After any code change later, push it with:
+```bash
+git add . && git commit -m "update" && git push
+```
 
 ---
 
