@@ -12,8 +12,8 @@ if ($LASTEXITCODE -ne 0) {
   throw "Not logged in to GitHub. Run: gh auth login --device-code"
 }
 
-$remote = git remote get-url origin 2>$null
-if (-not $remote) {
+$remotes = git remote
+if (-not ($remotes -contains 'origin')) {
   Write-Host 'Creating GitHub repo and pushing code...'
   gh repo create afza-clinic --public --source=. --remote=origin --push
 } else {
