@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { io } from 'socket.io-client';
 import api from '../api';
 import { useAuth } from './AuthContext';
 
@@ -7,12 +6,22 @@ const SocketContext = createContext(null);
 
 let toastId = 0;
 
+/**
+ * Notification centre.
+ *
+ * The live site runs as serverless functions (no persistent WebSocket), so
+ * notifications are fetched every 4 seconds. New items automatically produce
+ * a toast and refresh the dashboards — the effect is the same as before.
+ */
 export function SocketProvider({ children }) {
   const { user } = useAuth();
-  const socketRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
   const [toasts, setToasts] = useState([]);
+
+  const seenRef = useRef(new Set());
+  const firstRef = useRef(true);
+  const userRef = useRef(null);
 
   const pushToast = useCallback((message, kind = 'info') => {
     const id = ++toastId;
@@ -24,56 +33,51 @@ export function SocketProvider({ children }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const refreshNotifications = useCallback(async () => {
+  const load = useCallback(async () => {
     if (!user) return;
     try {
       const { data } = await api.get('/notifications');
-      setNotifications(data.notifications);
-      setUnread(data.unread);
-    } catch {
-      /* silently ignore */
-    }
-  }, [user]);
+      const incoming = data.notifications || [];
+      const fresh = incoming.filter((n) => !seenRef.current.has(String(n._id)));
 
-  // Load initial notifications whenever the user changes
+      if (!firstRef.current) {
+        fresh.forEach((n) => {
+          const kind =
+            n.type === 'accepted' ? 'success' : n.type === 'rejected' ? 'error' : 'request';
+          pushToast(n.message, kind);
+          window.dispatchEvent(new CustomEvent('afza:appointments-changed'));
+        });
+      }
+
+      incoming.forEach((n) => seenRef.current.add(String(n._id)));
+      firstRef.current = false;
+      setNotifications(incoming);
+      setUnread(data.unread || 0);
+    } catch {
+      /* silently ignore and try again on the next tick */
+    }
+  }, [user, pushToast]);
+
+  const refreshNotifications = useCallback(() => load(), [load]);
+
   useEffect(() => {
     if (!user) {
+      userRef.current = null;
+      seenRef.current = new Set();
+      firstRef.current = true;
       setNotifications([]);
       setUnread(0);
       return;
     }
-    refreshNotifications();
-  }, [user, refreshNotifications]);
-
-  // Real-time socket connection
-  useEffect(() => {
-    if (!user) return;
-    // Dev connects to the same origin (Vite proxy). Production connects
-    // directly to the deployed API via VITE_SOCKET_URL.
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || undefined;
-    const socket = io(socketUrl, { path: '/socket.io' });
-    socketRef.current = socket;
-    socket.emit('join', String(user._id));
-
-    socket.on('new_request', ({ message, notification }) => {
-      setNotifications((prev) => [notification, ...prev]);
-      setUnread((n) => n + 1);
-      pushToast(message, 'request');
-      window.dispatchEvent(new CustomEvent('afza:appointments-changed'));
-    });
-
-    socket.on('appointment_update', ({ message, notification }) => {
-      setNotifications((prev) => [notification, ...prev]);
-      setUnread((n) => n + 1);
-      pushToast(message, notification.type === 'accepted' ? 'success' : 'error');
-      window.dispatchEvent(new CustomEvent('afza:appointments-changed'));
-    });
-
-    return () => {
-      socket.disconnect();
-      socketRef.current = null;
-    };
-  }, [user, pushToast]);
+    if (userRef.current !== String(user._id)) {
+      userRef.current = String(user._id);
+      seenRef.current = new Set();
+      firstRef.current = true;
+    }
+    load();
+    const timer = setInterval(load, 4000);
+    return () => clearInterval(timer);
+  }, [user, load]);
 
   const markAllRead = useCallback(async () => {
     if (!user) return;
@@ -90,7 +94,9 @@ export function SocketProvider({ children }) {
     if (!user) return;
     try {
       await api.patch(`/notifications/${id}/read`);
-      setNotifications((prev) => prev.map((n) => (String(n._id) === String(id) ? { ...n, read: true } : n)));
+      setNotifications((prev) =>
+        prev.map((n) => (String(n._id) === String(id) ? { ...n, read: true } : n))
+      );
       setUnread((n) => Math.max(0, n - 1));
     } catch {
       /* ignore */

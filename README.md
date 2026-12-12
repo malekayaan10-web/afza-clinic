@@ -2,7 +2,7 @@
 
 A full-stack doctor clinic website where patients request an appointment slot, doctors get **real-time notifications**, accept or decline it, and the patient is **notified instantly** to visit the clinic at the booked time.
 
-Built with the **MERN stack** (MongoDB · Express · React · Node) + Socket.IO for live notifications and Framer Motion for animations.
+Built with the **MERN stack** (MongoDB · Express · React · Node) + fast polling for live notifications and Framer Motion for animations.
 
 🌐 **Want it live on the internet and installable as a phone app?** See [DEPLOY.md](DEPLOY.md) — free hosting (Vercel + Render + MongoDB Atlas) and PWA setup are included.
 
@@ -14,9 +14,9 @@ Built with the **MERN stack** (MongoDB · Express · React · Node) + Socket.IO 
 | --- | --- |
 | 🔐 Authentication | Register / login as **patient** or **doctor**, JWT-protected API |
 | 📅 Slot booking | Patient picks a doctor, date and available time slot (double-booking prevented) |
-| 🔔 Doctor notification | Socket.IO + bell dropdown + toast the moment a request arrives |
+| 🔔 Doctor notification | Bell dropdown + toast within ~4 seconds of a request arriving |
 | ✅ Accept / decline | Doctor accepts or rejects; patient is notified instantly |
-| 🔔 Patient notification | Patient gets real-time toast + notification with the confirmation |
+| 🔔 Patient notification | Patient gets a toast + notification with the confirmation |
 | 📍 Clinic visit | Accepted appointments show the clinic address and exact visit time |
 | 🎨 Blue UI | Pleasant blue gradient theme, floating blobs, animated cards & micro-interactions |
 | 🩺 Branding | Custom "Afza Clinic" heart + pulse SVG logo |

@@ -1,127 +1,100 @@
-# 🌐 Make Afza Clinic live (free) + installable app
+# 🌐 Make Afza Clinic live for free — no credit card needed
 
-Your project has three parts:
+The app is deployed on **two free services**:
 
 ```
-Browser / Phone  →  Vercel (React frontend + PWA)
-                 ↓ API + Socket.IO
-              Render (Node backend)
-                 ↓
-        MongoDB Atlas (free database)
+Browser / Phone  ──►  Vercel  (React website + /api serverless function)
+                          │
+                          ▼
+                   MongoDB Atlas (free M0 database)
 ```
 
-All three have free tiers. Total cost: **₹0**.
+No Render, no card required. Vercel and Atlas both have free plans without card verification.
+
+> Live notifications use HTTP polling every ~4 seconds instead of WebSockets, because serverless functions can't hold a socket open. The user experience is the same: bell + toast appear within seconds.
 
 ---
 
-## Step 1 — Put the code on GitHub
+## ✅ Step 1 — Code is already on GitHub
 
-✅ The local Git repo is **already initialized and committed** on branch `main` — you only need to push it.
+Your repo: **https://github.com/malekayaan10-web/afza-clinic**
 
-1. Create an empty repo named `afza-clinic` on github.com (don't add a README).
-2. In a terminal:
+Nothing to do here. To push future changes:
 
 ```bash
 cd C:\xampp\htdocs\example\DOCTOR\afza-clinic
-git remote add origin https://github.com/<YOUR-USERNAME>/afza-clinic.git
-git push -u origin main
-```
-
-Replace `<YOUR-USERNAME>` with your GitHub username. `node_modules`, `dist` and `.env` are already ignored by `.gitignore`.
-
-After any code change later, push it with:
-```bash
 git add . && git commit -m "update" && git push
 ```
 
 ---
 
-## Step 2 — Database (MongoDB Atlas, free)
+## Step 2 — MongoDB Atlas (your cluster is already active)
 
-1. Go to **https://www.mongodb.com/atlas** → sign up → **Create an M0 Free cluster**.
-2. **Database Access** → Add a database user (username + password). Save the password.
-3. **Network Access** → Add IP Address → `0.0.0.0/0` (allows Render to connect).
-4. **Database** → Connect → "Connect your application" → copy the URI. It looks like:
+1. **Database Access** (left menu) → **Add New Database User**
+   - Authentication: **Password**
+   - Set a username + password → **Add User**
+2. **Network Access** (left menu) → **Add IP Address**
+   - Choose **Allow Access from Anywhere** → `0.0.0.0/0` → Confirm
+   - ⚠️ Your own IP (`149.22.84.150/32`) won't work — Vercel connects from its own IPs.
+3. **Connect** (green button on cluster) → **Connect your application**
+   - Driver: **Node.js**, version **6.x or later**
+   - Copy the URI and edit it:
    ```
-   mongodb+srv://USER:<password>@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+   mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/afza-clinic?retryWrites=true&w=majority&appName=Cluster0
    ```
-5. Replace `<password>` with your real password and add the database name before `?`:
-   ```
-   mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/afza-clinic?retryWrites=true&w=majority
-   ```
-   Keep this string handy — you'll paste it into Render.
+   - Replace `USER` / `PASSWORD`, and put `afza-clinic` before the `?`.
+
+Keep this string private — you'll paste it into Vercel in the next step.
 
 ---
 
-## Step 3 — Backend on Render (free)
+## Step 3 — Deploy on Vercel (free)
 
-1. Go to **https://render.com** → sign up → **New + → Web Service**.
-2. Connect your GitHub repo `afza-clinic`.
+1. Go to **https://vercel.com/new** and sign up with GitHub.
+2. **Import** the repo `malekayaan10-web/afza-clinic`.
 3. Settings:
-   - **Root Directory:** `server`
-   - **Runtime:** Node
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Plan:** Free
-4. **Environment Variables** → Add:
+   - **Root Directory:** leave as the repo root (default `./`) — important, the API function lives at `api/index.js`
+   - **Framework Preset:** Vite (or leave auto-detected)
+   - Build settings come from `vercel.json` automatically:
+     - Build Command: `cd client && npm install && npm run build`
+     - Output Directory: `client/dist`
+4. **Environment Variables** → add:
+
    | Key | Value |
    | --- | --- |
    | `MONGO_URI` | the Atlas URI from Step 2 |
    | `JWT_SECRET` | any long random string, e.g. `afza-live-9f3a7c21b8e4` |
-5. Click **Create Web Service**. Wait for "Live".
-6. Copy your backend URL, e.g. `https://afza-clinic-api.onrender.com`.
-7. Test it: open `https://afza-clinic-api.onrender.com/api/health` — you should see `{"ok":true,...}`.
 
-> On Render's free plan the server sleeps after inactivity; the first visit after a while takes ~30–60 seconds. That's normal.
+   No frontend env vars are needed — the website calls `/api` on the same domain.
+5. Click **Deploy**. Wait ~1–3 minutes.
+6. You'll get a URL like `https://afza-clinic-abc123.vercel.app`.
+7. Test it: open `https://.../api/health` → you should see `{"ok":true,"service":"Afza Clinic API"}`.
 
----
-
-## Step 4 — Frontend on Vercel (free)
-
-1. Go to **https://vercel.com** → sign up → **Add New → Project**.
-2. Import the same GitHub repo.
-3. Configure:
-   - **Root Directory:** `client`
-   - **Framework Preset:** Vite (auto-detected)
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-4. **Environment Variables** → Add **before deploying**:
-   | Key | Value |
-   | --- | --- |
-   | `VITE_API_URL` | `https://afza-clinic-api.onrender.com/api` |
-   | `VITE_SOCKET_URL` | `https://afza-clinic-api.onrender.com` |
-   
-   (Use your real Render URL; no trailing `/api` on the socket one.)
-5. Click **Deploy**. You'll get a URL like `https://afza-clinic-abc123.vercel.app`.
-6. Open it — register/login and test the booking flow.
-
-> If you change env vars later, **Redeploy** (env vars are baked in at build time).
+If you change env vars later: **Deployments → Redeploy** (env vars are baked in at build time).
 
 ---
 
-## Step 5 — Install it as an app on your phone 📱
+## Step 4 — Test the live flow
 
-The site is now a **PWA** (installable web app):
-
-- **Android / Chrome:** open the live URL → tap the **Install app** button in the navbar, or Chrome menu → **Install app / Add to Home screen**.
-- **iPhone / Safari:** open the URL → Share button → **Add to Home Screen**.
-
-It then opens full-screen like a normal app, with its own Afza Clinic icon, and works offline for previously loaded pages. Real-time notifications still need an internet connection.
+1. Open the live URL → log in as doctor: `doctor@afzaclinic.com` / `doctor123`
+2. In an incognito window, log in as patient: `patient@afzaclinic.com` / `patient123`
+3. Patient books a slot → within ~4 seconds the doctor sees a toast + bell notification.
+4. Doctor clicks **Accept** → within ~4 seconds the patient sees the confirmation with the clinic address and visit time.
 
 ---
 
-## Step 6 — Test the live flow
+## Step 5 — Install it as an app 📱
 
-1. Open the live site → register as **doctor** (or use `doctor@afzaclinic.com` / `doctor123`).
-2. In another browser/incognito window, register/login as **patient**.
-3. Patient books a slot → doctor gets a live toast + bell notification.
-4. Doctor clicks **Accept** → patient gets a confirmation with the clinic address and visit time.
+- **Android/Chrome:** open the live URL → tap **Install app** in the navbar (or Chrome menu → Install app).
+- **iPhone/Safari:** Share → **Add to Home Screen**.
+
+It opens full-screen with the Afza Clinic icon and works offline for previously loaded pages.
 
 ---
 
-## Optional: your own domain
+## Optional: custom domain
 
-Buy a domain (e.g. from Namecheap/GoDaddy) and add it in **Vercel → Project → Settings → Domains**. Vercel provides free SSL automatically. Then use `https://yourdomain.com` everywhere instead of the Vercel URL. If you do that, update `VITE_API_URL` / `VITE_SOCKET_URL` only if you also point an API subdomain at Render (not required).
+Vercel → Project → **Settings → Domains** → add your domain. Free SSL is included. Update the DNS records Vercel shows you.
 
 ---
 
@@ -129,21 +102,14 @@ Buy a domain (e.g. from Namecheap/GoDaddy) and add it in **Vercel → Project �
 
 | Problem | Fix |
 | --- | --- |
-| "Network error" on live site | Check `VITE_API_URL` is set correctly and Render service is not sleeping. Redeploy after changing env vars. |
-| Notifications don't arrive | Check `VITE_SOCKET_URL` (backend URL **without** `/api`) and that Render is awake. |
-| CORS error | Backend already allows all origins — make sure you're using the https backend URL. |
-| Old UI after changes | Hard refresh (Ctrl+Shift+R). The service worker auto-updates on next load. |
-| MongoDB connection fails | Check Atlas Network Access allows `0.0.0.0/0` and the URI password is URL-encoded. |
-| First load is slow | Render free tier cold start — wait ~30–60 s. |
+| "Network error" on live site | Check `MONGO_URI` in Vercel env vars; redeploy after changing it. |
+| MongoDB connection fails | Atlas Network Access must include `0.0.0.0/0`; URI password must be correct. |
+| Notifications are slow | They're checked every 4 seconds — wait a moment. |
+| Old UI after changes | Hard refresh (Ctrl+Shift+R); the service worker auto-updates. |
+| First load is slow | Vercel cold start on the free plan — a few seconds only. |
 
 ---
 
 ## Local development still works
 
-Nothing changed for local use:
-
-```bash
-afza-clinic\START.bat        # opens http://localhost:3000
-```
-
-`VITE_API_URL` / `VITE_SOCKET_URL` are only used when set; locally the Vite proxy handles everything.
+Double-click `START.bat` → http://localhost:3000. Local mode uses the Vite proxy to `localhost:5000` and the in-memory store unless `server/.env` has a `MONGO_URI`.

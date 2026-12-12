@@ -66,7 +66,14 @@ const nextId = () => `mem_${idCounter++}`;
 
 /* ------------------------------- Connection -------------------------------- */
 
+let connecting = null;
+
 async function connectDB() {
+  if (!connecting) connecting = doConnect();
+  return connecting;
+}
+
+async function doConnect() {
   if (!USE_MONGO) {
     console.log('ℹ️  No MONGO_URI found — using in-memory store (data resets on restart).');
     await seedDemoAccounts();
@@ -78,8 +85,7 @@ async function connectDB() {
     await seedDemoAccounts();
   } catch (err) {
     console.error('❌ MongoDB connection failed:', err.message);
-    console.error('   Set a valid MONGO_URI in server/.env or remove it to use memory mode.');
-    process.exit(1);
+    throw err;
   }
 }
 

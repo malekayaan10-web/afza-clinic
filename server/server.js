@@ -31,4 +31,7 @@ store.connectDB().then(() => {
     console.log(`🚀 Afza Clinic server running on http://localhost:${PORT}`);
     console.log(`   Mode: ${store.USE_MONGO ? 'MongoDB' : 'In-memory (demo)'}`);
   });
+}).catch((err) => {
+  console.error('Failed to start server:', err.message);
+  process.exit(1);
 });
